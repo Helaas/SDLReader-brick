@@ -136,8 +136,9 @@ LIBS := $(shell $(PKG_CONFIG) --libs sdl2 SDL2_ttf) \
         build-webp clean-webp setup-nuklear clean-nuklear check-libarchive \
         build-bzip2 build-xz build-lz4 build-zstd build-comp clean-comp clean-all
 
-# Default goal
-all: setup-nuklear build-comp build-libarchive build-webp setup-mupdf build-mupdf $(TARGET)
+# Default goal. What has to come before what is in the rules below, so this
+# also works with make -j.
+all: $(TARGET)
 
 build-comp: $(BZIP2_LIB) $(XZ_LIB) $(LZ4_LIB) $(ZSTD_LIB)
 
@@ -330,7 +331,7 @@ $(WEBP_LIB):
 	$(MAKE) install
 
 # Build MuPDF
-build-mupdf: build-libarchive build-webp
+build-mupdf: setup-mupdf build-libarchive build-webp
 	@echo "Building MuPDF with custom libarchive support for CBR/CBZ files, WebP support, and HTML engine..."
 	@cd $(BASE_PATH)/mupdf && $(MAKE) libs \
 		XCFLAGS="-D_GNU_SOURCE -DFZ_ENABLE_BARCODE=0 -DFZ_ENABLE_BROTLI=0 -DFZ_ENABLE_SVG=0 -DFZ_ENABLE_EXTRACT=0 -DFZ_ENABLE_DOCX_OUTPUT=0 -DFZ_ENABLE_JS=0 -DFZ_ENABLE_XPS=0 -DHAVE_LIBARCHIVE -DHAVE_WEBP -I$(WEBP_PREFIX)/include -I$(GUMBO_INCLUDE) -DTOFU_CJK_EXT" \
@@ -359,10 +360,14 @@ $(BUILD_DIR):
 	@mkdir -p $(BUILD_DIR)
 
 # Link final binary (no RPATH: all dynamic deps come from Xylem's rootfs)
-$(TARGET): $(OBJS) $(LIBARCHIVE_MINIMAL) | $(BUILD_DIR)
+$(TARGET): $(OBJS) $(LIBARCHIVE_MINIMAL) | build-mupdf build-webp build-comp $(BUILD_DIR)
 	@echo "Linking sdl_reader_cli ($(XYLEM_PLATFORM))..."
 	$(CXX) $(OBJS) $(LIBS) $(UMRK_MLP1_PROFILE_LDFLAGS) -o $@
 	@echo "Binary built successfully: $@"
+
+# Every source may include these libraries' headers. Order only: they don't make
+# an object out of date.
+$(OBJS): | setup-nuklear setup-mupdf build-libarchive build-webp
 
 $(BUILD_DIR)/%.o: $(SRC_DIR)/%.cpp | $(BUILD_DIR)
 	@mkdir -p $(BUILD_DIR)

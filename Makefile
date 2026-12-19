@@ -198,16 +198,23 @@ package-mlp1:
 		rm -rf \$$TEMP"; \
 	echo "  MLP1 PAK ready at $$PAK_DIR"
 
-# Leaf 1.0 on Xylem build targets (Miniloong Pocket 1 & RG DS Plus)
+# Leaf 1.0 on Xylem build targets (Miniloong Pocket 1 & RG DS Plus). Both boards
+# download and build their libraries in ports/xylem, so one build waits for the
+# other: under make -j, and when two are started by hand. The lock is taken
+# here, not in the container: Docker Desktop doesn't share one between two of
+# them, and macOS has no flock command. It ends with the build that holds it.
+XYLEM_LOCKED = perl -MFcntl=:flock -e '$$^F = 255; open(L, ">>", shift) && flock(L, LOCK_EX) or die "build lock: $$!\n"; exec @ARGV or die "$$ARGV[0]: $$!\n"' build/.xylem.lock
+
 mlp1-xylem rgdsplus-xylem:
 ifeq ($(IN_DOCKER),1)
 	@echo "Building for $@..."
-	$(MAKE) -f ports/xylem/Makefile XYLEM_PLATFORM=$@
+	@mkdir -p "build/$@"
+	$(XYLEM_LOCKED) $(MAKE) -f ports/xylem/Makefile XYLEM_PLATFORM=$@
 else
 	@echo "Building for $@ (in Docker)..."
 	@# made here, not by the container, which on Linux would own it as root
 	@mkdir -p "build/$@"
-	docker run --rm -v "$(CURDIR)":/workspace -w /workspace $(XYLEM_IMAGE) \
+	$(XYLEM_LOCKED) docker run --rm -v "$(CURDIR)":/workspace -w /workspace $(XYLEM_IMAGE) \
 		bash -c "make -C /workspace -f ports/xylem/Makefile XYLEM_PLATFORM=$@"
 endif
 
