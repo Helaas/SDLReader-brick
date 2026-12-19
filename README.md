@@ -73,6 +73,9 @@ This project supports multiple platforms with a unified build system.
 - **TG5050** - TrimUI Smart Pro S - Embedded Linux device
 - **MY355** - Miyoo Flip - Embedded Linux device (640x480, same controls as Smart Pro)
 - **H700** - Anbernic H700 family - Embedded Linux devices with evdev input
+- **MLP1** - Miniloong Pocket 1 running stock firmware and Leaf 0.14
+- **MLP1-Xylem** - Miniloong Pocket 1 running Leaf 1.0 on Xylem (960x720)
+- **RGDSPLUS-Xylem** - RG DS Plus running Leaf 1.0 on Xylem (1024x768)
 - **macOS** - Desktop development and testing
 - **Wii U** - Nintendo Wii U homebrew (requires devkitPro)
 - **Linux** - Desktop Linux distributions (tested on Ubuntu 24.04)
@@ -93,6 +96,9 @@ make tg5040    # TG5040 embedded device (TrimUI Brick and Smart Pro)
 make tg5050    # TG5050 embedded device (TrimUI Smart Pro S)
 make my355     # MY355 embedded device (Miyoo Flip)
 make universal # One AArch64 executable for all four NextUI platforms
+make mlp1      # Miniloong Pocket 1 (stock firmware / Leaf 0.14)
+make mlp1-xylem      # Miniloong Pocket 1 (Leaf 1.0 on Xylem)
+make rgdsplus-xylem  # RG DS Plus (Leaf 1.0 on Xylem)
 make mac       # macOS
 make wiiu      # Wii U (requires devkitPro environment)
 make linux     # Linux desktop
@@ -103,6 +109,10 @@ make export-tg5050    # Build and create complete TG5050 package
 make export-my355     # Build and create complete MY355 package
 make export-trimui    # Build and create complete pakz for TG5040, TG5050, and MY355
 make export-all       # Build once and package for TG5040, TG5050, MY355, and H700
+make package-platform PLATFORM=mlp1            # Stage stock MLP1 pak
+make package-platform PLATFORM=mlp1-xylem      # Stage MLP1 Xylem pak
+make package-platform PLATFORM=rgdsplus-xylem  # Stage RG DS Plus Xylem pak
+make dist-pakrat      # Build and zip all Leaf packages with SHA-256 sums
 
 # List available platforms
 make list-platforms
@@ -134,6 +144,12 @@ make help
 * **Custom power management**: Dynamic input device discovery and direct sysfs suspend
 * **640x480 resolution** (4:3 aspect ratio)
 * **Limited external dependencies**: MuPDF & libarchive built automatically for optimal bundle size
+
+#### Leaf (MLP1 and Xylem)
+* Use `make package-platform PLATFORM=mlp1` to stage the stock firmware / Leaf 0.14 package (`ghcr.io/utility-muffin-research-kitchen/mlp1-toolchain`).
+* Use `make package-platform PLATFORM=mlp1-xylem` or `make package-platform PLATFORM=rgdsplus-xylem` to stage Leaf 1.0 on Xylem packages (`XYLEM_IMAGE`, pinned by digest in the root `Makefile`). Static dependencies build once under `ports/xylem/` and are reused for both boards.
+* Run `make dist-pakrat` with Docker, `jq`, and `zip` to build all three Leaf archives under `dist/`, run the metadata check, and print SHA-256 sums.
+* Xylem packages use Xylem's system SDL2 and SDL2_ttf libraries (nothing from Xylem's root is bundled), query display resolution from SDL, and leave sleep and power off to Leaf.
 
 #### macOS
 * A C++17 compatible compiler (e.g., g++, clang++)

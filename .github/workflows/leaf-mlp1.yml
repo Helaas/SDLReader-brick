@@ -22,8 +22,9 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # Public multi-arch image. Override with the repository variable if it moves.
+  # Public multi-arch images. Override with repository variables if they move.
   MLP1_TOOLCHAIN_IMAGE: ${{ vars.MLP1_TOOLCHAIN_IMAGE || 'ghcr.io/utility-muffin-research-kitchen/mlp1-toolchain:latest' }}
+  XYLEM_IMAGE: ${{ vars.XYLEM_IMAGE || 'ghcr.io/utility-muffin-research-kitchen/xylem-toolchain@sha256:060271ce8aa5d90043ed1b753da5c76e459d2fbd28628a4bfa96e0ae7eff40e7' }}
 
 jobs:
   leaf:
@@ -96,7 +97,7 @@ jobs:
 
       - name: Check the Leaf release metadata agrees on the version
         if: steps.guard.outputs.present == 'true'
-        run: bash ports/mlp1/scripts/check-leaf-release.sh
+        run: bash ports/mlp1/scripts/check-leaf-release.sh build/mlp1/package/SDLReader.pak mlp1
 
       - name: Zip the Leaf pak
         if: steps.guard.outputs.present == 'true'
@@ -118,4 +119,123 @@ jobs:
         with:
           name: SDLReader-leaf-mlp1-pak
           path: SDLReader.leaf-mlp1.pak.zip
+          if-no-files-found: error
+
+  xylem:
+    name: Leaf on Xylem (mlp1-xylem, rgdsplus-xylem)
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check that this branch carries the Xylem port
+        id: guard
+        run: |
+          if [ -f ports/xylem/Makefile ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::ports/xylem is not present on ${{ github.ref_name }} - skipping the Xylem build."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Pull the Xylem toolchain
+        if: steps.guard.outputs.present == 'true'
+        run: |
+          set -euo pipefail
+          docker pull "$XYLEM_IMAGE"
+
+      - name: Cache Xylem cross-compiled dependencies
+        if: steps.guard.outputs.present == 'true'
+        uses: actions/cache@v4
+        with:
+          path: |
+            ports/xylem/mupdf
+            ports/xylem/libarchive-3.7.2
+            ports/xylem/libarchive-install
+            ports/xylem/libwebp-1.3.2
+            ports/xylem/webp-install
+            ports/xylem/nuklear-xylem
+            ports/xylem/bzip2-1.0.8
+            ports/xylem/xz-5.4.6
+            ports/xylem/lz4-1.9.4
+            ports/xylem/zstd-1.5.6
+            ports/xylem/bzip2-install
+            ports/xylem/xz-install
+            ports/xylem/lz4-install
+            ports/xylem/zstd-install
+          key: xylem-deps-${{ hashFiles('ports/xylem/Makefile') }}
+          restore-keys: xylem-deps-
+
+      - name: Hand cached dependencies to root for the container build
+        if: steps.guard.outputs.present == 'true'
+        run: |
+          for d in ports/xylem/mupdf ports/xylem/libarchive-3.7.2 \
+                   ports/xylem/libarchive-install ports/xylem/libwebp-1.3.2 \
+                   ports/xylem/webp-install ports/xylem/nuklear-xylem \
+                   ports/xylem/bzip2-1.0.8 ports/xylem/xz-5.4.6 \
+                   ports/xylem/lz4-1.9.4 ports/xylem/zstd-1.5.6 \
+                   ports/xylem/bzip2-install ports/xylem/xz-install \
+                   ports/xylem/lz4-install ports/xylem/zstd-install; do
+            [ -e "$d" ] && sudo chown -R root:root "$d"
+          done
+          true
+
+      - name: Build and package the Xylem paks
+        if: steps.guard.outputs.present == 'true'
+        run: |
+          set -euo pipefail
+          sudo -E make package-platform PLATFORM=mlp1-xylem XYLEM_IMAGE="$XYLEM_IMAGE"
+          sudo -E make package-platform PLATFORM=rgdsplus-xylem XYLEM_IMAGE="$XYLEM_IMAGE"
+
+      - name: Restore workspace ownership
+        if: always() && steps.guard.outputs.present == 'true'
+        run: sudo chown -R "$(id -u):$(id -g)" .
+
+      - name: Check Xylem release metadata and staged paks
+        if: steps.guard.outputs.present == 'true'
+        run: |
+          set -euo pipefail
+          bash ports/mlp1/scripts/check-leaf-release.sh build/mlp1-xylem/package/SDLReader.pak mlp1-xylem
+          bash ports/mlp1/scripts/check-leaf-release.sh build/rgdsplus-xylem/package/SDLReader.pak rgdsplus-xylem
+
+      - name: Zip and verify Xylem paks
+        if: steps.guard.outputs.present == 'true'
+        run: |
+          set -euo pipefail
+          for plat in mlp1-xylem rgdsplus-xylem; do
+            if [ ! -d "build/$plat/package/SDLReader.pak" ]; then
+              echo "::error::package-platform did not produce build/$plat/package/SDLReader.pak"
+              exit 1
+            fi
+            zip_file="$GITHUB_WORKSPACE/SDLReader.$plat.pak.zip"
+            rm -f "$zip_file"
+            (cd "build/$plat/package" && zip -9 -Xr "$zip_file" SDLReader.pak)
+            unzip -Z1 "$zip_file" | sort
+            unzip -Z1 "$zip_file" | grep -qx 'SDLReader.pak/bin/sdl_reader_cli' \
+              || { echo "::error::SDLReader.pak/bin/sdl_reader_cli missing from $zip_file"; exit 1; }
+            unzip -Z1 "$zip_file" | grep -qx 'SDLReader.pak/launch.sh' \
+              || { echo "::error::SDLReader.pak/launch.sh missing from $zip_file"; exit 1; }
+            if unzip -Z1 "$zip_file" | grep -Eq '^SDLReader\.pak/lib/.*\.so'; then
+              echo "::error::$zip_file must not bundle shared libraries from Xylem rootfs"
+              exit 1
+            fi
+            zip_plat="$(unzip -p "$zip_file" SDLReader.pak/pak.json | jq -er .platform)"
+            [ "$zip_plat" = "$plat" ] \
+              || { echo "::error::$zip_file pak.json platform '$zip_plat' != '$plat'"; exit 1; }
+          done
+
+      - name: Upload SDLReader.mlp1-xylem.pak.zip
+        if: steps.guard.outputs.present == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: SDLReader-mlp1-xylem-pak
+          path: SDLReader.mlp1-xylem.pak.zip
+          if-no-files-found: error
+
+      - name: Upload SDLReader.rgdsplus-xylem.pak.zip
+        if: steps.guard.outputs.present == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: SDLReader-rgdsplus-xylem-pak
+          path: SDLReader.rgdsplus-xylem.pak.zip
           if-no-files-found: error

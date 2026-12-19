@@ -3,7 +3,7 @@
   "id": "org.helaas.sdlreader",
   "name": "SDLReader",
   "summary": "Read PDFs, comics, ebooks, text, and standalone image files.",
-  "description": "SDLReader is a lightweight document and comic viewer built on SDL2 and MuPDF. This Pak Rat metadata describes the Leaf-compatible MLP1 package only.",
+  "description": "SDLReader is a lightweight document and comic viewer built on SDL2 and MuPDF. This Pak Rat metadata describes the Leaf packages.",
   "author": "Helaas",
   "repo_url": "https://github.com/Helaas/SDLReader-brick",
   "categories": [
@@ -22,6 +22,32 @@
         "build_command": [
           "make",
           "package-mlp1"
+        ]
+      },
+      {
+        "platform": "mlp1-xylem",
+        "version": "2.5.3",
+        "artifact_name": "SDLReader.mlp1-xylem.pak.zip",
+        "install_name": "SDLReader.pak",
+        "runtime_manifest_path": "pak.json",
+        "package_dir": "build/mlp1-xylem/package/SDLReader.pak",
+        "build_command": [
+          "make",
+          "package-platform",
+          "PLATFORM=mlp1-xylem"
+        ]
+      },
+      {
+        "platform": "rgdsplus-xylem",
+        "version": "2.5.3",
+        "artifact_name": "SDLReader.rgdsplus-xylem.pak.zip",
+        "install_name": "SDLReader.pak",
+        "runtime_manifest_path": "pak.json",
+        "package_dir": "build/rgdsplus-xylem/package/SDLReader.pak",
+        "build_command": [
+          "make",
+          "package-platform",
+          "PLATFORM=rgdsplus-xylem"
         ]
       }
     ]

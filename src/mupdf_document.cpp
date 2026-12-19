@@ -28,7 +28,7 @@ namespace
 {
 // The handhelds have about 600MB free once the reader is running, so the budget has to cover
 // both stores, the page caches and everything else the process holds.
-#if defined(TRIMUI_PLATFORM) || defined(PLATFORM_MLP1)
+#if defined(TRIMUI_PLATFORM) || defined(PLATFORM_MLP1) || defined(PLATFORM_XYLEM)
 constexpr size_t MAIN_STORE_BYTES = 128u << 20;
 constexpr size_t PRERENDER_STORE_BYTES = 64u << 20;
 constexpr size_t MAX_RGB_CACHE_ENTRIES = 6;

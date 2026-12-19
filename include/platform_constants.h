@@ -10,7 +10,7 @@ namespace PlatformConstants
 // Used by: App, InputManager, GuiManager, FileBrowser
 // MLP1 is built as its own binary, so it stays a compile-time branch; the NextUI
 // universal binary picks its values at runtime from $PLATFORM.
-#ifdef PLATFORM_MLP1
+#if defined(PLATFORM_MLP1) || defined(PLATFORM_XYLEM)
 inline constexpr Sint16 AXIS_DEAD_ZONE = 20000;
 #else
 inline const Sint16 AXIS_DEAD_ZONE = isMy355Platform() ? 20000 : 8000;
@@ -18,7 +18,7 @@ inline const Sint16 AXIS_DEAD_ZONE = isMy355Platform() ? 20000 : 8000;
 
 // Held-input repeat timing (D-pad / analog stick continuous scrolling/nav)
 // Used by: GuiManager (settings nav), FileBrowser (file list scrolling)
-#ifdef PLATFORM_MLP1
+#if defined(PLATFORM_MLP1) || defined(PLATFORM_XYLEM)
 inline constexpr Uint32 INPUT_INITIAL_DELAY_MS = 220;
 inline constexpr Uint32 INPUT_REPEAT_DELAY_MS = 130;
 #else

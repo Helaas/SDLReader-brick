@@ -77,3 +77,14 @@ SDLReader.tg5040.pak.zip
 .gitignore
 SDLReader.tg5050.pak.zip
 SDLReader.zip
+
+# Xylem port: sources and libraries the build downloads or makes
+/ports/xylem/mupdf/
+/ports/xylem/nuklear-xylem/
+/ports/xylem/*-install/
+/ports/xylem/bzip2-*/
+/ports/xylem/xz-*/
+/ports/xylem/lz4-*/
+/ports/xylem/zstd-*/
+/ports/xylem/libarchive-*/
+/ports/xylem/libwebp-*/

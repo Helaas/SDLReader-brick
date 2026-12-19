@@ -27,8 +27,8 @@
 static constexpr SDL_GameControllerButton kAcceptButton = SDL_CONTROLLER_BUTTON_B;
 static constexpr SDL_GameControllerButton kCancelButton = SDL_CONTROLLER_BUTTON_A;
 static constexpr SDL_GameControllerButton kApplySettingsButton = SDL_CONTROLLER_BUTTON_X; // Physical Y
-#elif defined(PLATFORM_MLP1)
-// MLP1: SDL reports Loong Gamepad A/B opposite the physical shell labels.
+#elif defined(PLATFORM_MLP1) || defined(PLATFORM_XYLEM)
+// MLP1 / Xylem: SDL reports Loong Gamepad and Leaf Gamepad A/B opposite the physical shell labels.
 static constexpr SDL_GameControllerButton kAcceptButton = SDL_CONTROLLER_BUTTON_B;
 static constexpr SDL_GameControllerButton kCancelButton = SDL_CONTROLLER_BUTTON_A;
 static constexpr SDL_GameControllerButton kApplySettingsButton = SDL_CONTROLLER_BUTTON_Y;

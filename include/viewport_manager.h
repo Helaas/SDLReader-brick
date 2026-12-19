@@ -200,7 +200,7 @@ public:
     bool shouldShowZoomProcessingIndicator() const;
 
     // Timing constants
-#if defined(TRIMUI_PLATFORM) || defined(PLATFORM_MLP1)
+#if defined(TRIMUI_PLATFORM) || defined(PLATFORM_MLP1) || defined(PLATFORM_XYLEM)
     static constexpr int ZOOM_DEBOUNCE_MS = 250;
 #else
     static constexpr int ZOOM_DEBOUNCE_MS = 75;

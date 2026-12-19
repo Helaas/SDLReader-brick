@@ -56,7 +56,7 @@
 
 #include <mupdf/fitz.h>
 
-#if defined(TRIMUI_PLATFORM) || defined(PLATFORM_MLP1)
+#if defined(TRIMUI_PLATFORM) || defined(PLATFORM_MLP1) || defined(PLATFORM_XYLEM)
 static constexpr SDL_GameControllerButton kAcceptButton = SDL_CONTROLLER_BUTTON_B;
 static constexpr SDL_GameControllerButton kCancelButton = SDL_CONTROLLER_BUTTON_A;
 #else

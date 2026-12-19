@@ -11,7 +11,7 @@
 #include <iostream>
 #include <memory>
 
-#if (defined(TRIMUI_PLATFORM) || defined(PLATFORM_MLP1)) && defined(__GLIBC__)
+#if (defined(TRIMUI_PLATFORM) || defined(PLATFORM_MLP1) || defined(PLATFORM_XYLEM)) && defined(__GLIBC__)
 #include <malloc.h>
 #define PIN_MMAP_THRESHOLD 1
 #endif
@@ -55,7 +55,16 @@ int main(int argc, char* argv[])
 
     int defaultWindowWidth;
     int defaultWindowHeight;
-#ifdef PLATFORM_MLP1
+#ifdef PLATFORM_XYLEM
+    // Xylem queries the active display size after SDL_Init; fall back to the board panel size.
+#ifdef PLATFORM_RGDSPLUS
+    defaultWindowWidth = 1024;
+    defaultWindowHeight = 768;
+#else
+    defaultWindowWidth = 960;
+    defaultWindowHeight = 720;
+#endif
+#elif defined(PLATFORM_MLP1)
     // MLP1 physical panel is 720x960 portrait; Weston transform=rotate-90 makes it 960x720 logical
     defaultWindowWidth = 960;
     defaultWindowHeight = 720;
@@ -183,6 +192,17 @@ int main(int argc, char* argv[])
         }
         initializeH700Input();
     }
+
+#ifdef PLATFORM_XYLEM
+    {
+        SDL_DisplayMode mode{};
+        if (SDL_GetDesktopDisplayMode(0, &mode) == 0 && mode.w > 0 && mode.h > 0)
+        {
+            defaultWindowWidth = mode.w;
+            defaultWindowHeight = mode.h;
+        }
+    }
+#endif
 
     window = SDL_CreateWindow(
         "SDLReader C++",

@@ -12,7 +12,7 @@ using GuiManagerType = GuiManager;
 #include "renderer.h"
 #include "text_renderer.h"
 #include "viewport_manager.h"
-#if defined(TRIMUI_PLATFORM) || defined(PLATFORM_MLP1)
+#if defined(TRIMUI_PLATFORM) || (defined(PLATFORM_MLP1) && !defined(PLATFORM_XYLEM))
 #include "power_handler.h"
 #endif
 
@@ -124,7 +124,7 @@ private:
 
     // Event Handling
     void handleEvent(const SDL_Event& event);
-#if defined(TRIMUI_PLATFORM) || defined(PLATFORM_MLP1)
+#if defined(TRIMUI_PLATFORM) || (defined(PLATFORM_MLP1) && !defined(PLATFORM_XYLEM))
     void handlePowerMessageEvent(const SDL_Event& event);
 #endif
     void processInputAction(const InputActionData& actionData);
@@ -233,7 +233,7 @@ private:
     // Mutex to protect document access from multiple threads
     mutable std::mutex m_documentMutex;
 
-#if defined(TRIMUI_PLATFORM) || defined(PLATFORM_MLP1)
+#if defined(TRIMUI_PLATFORM) || (defined(PLATFORM_MLP1) && !defined(PLATFORM_XYLEM))
     std::unique_ptr<PowerHandler> m_powerHandler;
     Uint32 m_powerMessageEventType{0};
 #endif

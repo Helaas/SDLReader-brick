@@ -1,0 +1,9 @@
+{
+    "name": "SDLReader",
+    "icon": "res/icon.png",
+    "platform": "@PLATFORM@",
+    "pak_version": "2.5.3",
+    "author": "Helaas",
+    "repo_url": "https://github.com/Helaas/SDLReader-brick",
+    "description": "Read PDFs, comics, ebooks, text, and standalone image files."
+}
