@@ -247,6 +247,15 @@ int main(int argc, char* argv[])
             OptionsManager optionsManager;
             FontConfig config = optionsManager.loadConfig();
             std::string startPath = config.lastBrowseDirectory.empty() ? getDefaultLibraryRoot() : config.lastBrowseDirectory;
+#ifdef PLATFORM_XYLEM
+            // The folder may be from Leaf 0.14, whose cards sat under /media. That
+            // folder exists here too and is empty, and the browser can't leave it.
+            const std::string root = getDefaultLibraryRoot();
+            if (startPath != root && startPath.rfind(root.back() == '/' ? root : root + "/", 0) != 0)
+            {
+                startPath = root;
+            }
+#endif
             FileBrowserLaunchOptions browserLaunchOptions;
             browserLaunchOptions.showImagesInFileBrowser = config.showImagesInFileBrowser || forceShowImagesInFileBrowser;
             browserLaunchOptions.startInThumbnailView = startFileBrowserInThumbnailView;

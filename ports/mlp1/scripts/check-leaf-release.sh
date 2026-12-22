@@ -97,6 +97,10 @@ check_built_pak() {
             if [ -d "$pak_dir/lib" ] && [ -n "$(find "$pak_dir/lib" -maxdepth 1 -name '*.so*' -print -quit)" ]; then
                 fail "$pak_dir/lib must not bundle system shared libraries on Xylem."
             fi
+            local name
+            for name in SDLReader MuPDF libarchive libwebp bzip2 xz lz4 zstd; do
+                [ -s "$pak_dir/licenses/$name.txt" ] || fail "$pak_dir/licenses/$name.txt is missing."
+            done
             ;;
     esac
 

@@ -163,8 +163,9 @@ jobs:
             ports/xylem/xz-install
             ports/xylem/lz4-install
             ports/xylem/zstd-install
-          key: xylem-deps-${{ hashFiles('ports/xylem/Makefile') }}
-          restore-keys: xylem-deps-
+          # No restore-keys: the Makefile keeps a library folder it finds, so an
+          # older cache would put the old version in the package.
+          key: xylem-deps-${{ env.XYLEM_IMAGE }}-${{ hashFiles('ports/xylem/Makefile') }}
 
       - name: Hand cached dependencies to root for the container build
         if: steps.guard.outputs.present == 'true'

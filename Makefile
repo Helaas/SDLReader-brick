@@ -232,6 +232,7 @@ package-mlp1-xylem package-rgdsplus-xylem: package-%: %
 	bash ports/mlp1/scripts/write-pak-json.sh "$$PAK_DIR/pak.json" "$*"; \
 	if [ -f res/icon.png ]; then cp res/icon.png "$$PAK_DIR/res/icon.png"; fi; \
 	cp -a fonts/. "$$PAK_DIR/fonts/"; \
+	DEST="$$PAK_DIR" bash ports/xylem/copy_licenses.sh; \
 	echo "  Verifying dependencies and stripping binary via Docker..."; \
 	if [ "$(IN_DOCKER)" = "1" ]; then \
 		BIN="./build/$*/sdl_reader_cli" DEST="$$PAK_DIR" bash ports/xylem/make_bundle.sh; \
