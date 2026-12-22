@@ -434,6 +434,8 @@ The SDL Reader supports the following keyboard, mouse, and game controller input
 | `Left Click + Drag`                       | Pan/Scroll                                            |
 
 ### SDL2 Game Controller Controls
+The Miniloong Pocket 1 and the RG DS Plus (Leaf) use this table too, by the labels on their buttons. In a document opened from the file browser, `Menu` goes back to the browser; in the browser, it quits.
+
 | Button/Input                              | Action                                                |
 | :---------------------------------------- | :---------------------------------------------------- |
 | **D-Pad**                                 |                                                       |
