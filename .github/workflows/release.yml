@@ -57,6 +57,18 @@ jobs:
         with:
           name: SDLReader-leaf-mlp1-pak
 
+      - name: Download Leaf (MLP1 Xylem) package
+        if: steps.gate.outputs.release == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: SDLReader-mlp1-xylem-pak
+
+      - name: Download Leaf (RG DS Plus Xylem) package
+        if: steps.gate.outputs.release == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: SDLReader-rgdsplus-xylem-pak
+
       - name: Build release notes from the pak.json changelog
         if: steps.gate.outputs.release == 'true'
         env:
@@ -80,9 +92,13 @@ jobs:
           set -euo pipefail
           test -f SDLReader.pak.zip
           test -f SDLReader.leaf-mlp1.pak.zip
+          test -f SDLReader.mlp1-xylem.pak.zip
+          test -f SDLReader.rgdsplus-xylem.pak.zip
           gh release create "$VERSION" \
             SDLReader.pak.zip \
             SDLReader.leaf-mlp1.pak.zip \
+            SDLReader.mlp1-xylem.pak.zip \
+            SDLReader.rgdsplus-xylem.pak.zip \
             --target "$GITHUB_SHA" \
             --title "SDLReader $VERSION" \
             --notes-file notes.md

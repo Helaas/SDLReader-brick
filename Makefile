@@ -1,6 +1,6 @@
 # SDLReader Main Makefile
 
-AVAILABLE_PLATFORMS := tg5040 tg5050 my355 mlp1 mac wiiu linux
+AVAILABLE_PLATFORMS := tg5040 tg5050 my355 mlp1 mlp1-xylem rgdsplus-xylem mac wiiu linux
 DEFAULT_PLATFORM := tg5040
 UNAME_S := $(shell uname -s 2>/dev/null || echo Unknown)
 IN_DOCKER := $(shell if [ -f /.dockerenv ]; then echo 1; elif [ -f /proc/1/cgroup ] && grep -qE '(docker|kubepods|containerd|podman)' /proc/1/cgroup; then echo 1; else echo 0; fi)
@@ -34,11 +34,13 @@ ADB ?= adb
 UNIVERSAL_TOOLCHAIN := ghcr.io/loveretro/tg5040-toolchain@sha256:f131c6af64029a8723d0ce8d3c2682642f5f091b04714f6beedda9bec18477ab
 # Published multi-arch image; the old :local tag only ever existed on one machine.
 MLP1_TOOLCHAIN ?= ghcr.io/utility-muffin-research-kitchen/mlp1-toolchain:latest
+XYLEM_IMAGE ?= ghcr.io/utility-muffin-research-kitchen/xylem-toolchain@sha256:060271ce8aa5d90043ed1b753da5c76e459d2fbd28628a4bfa96e0ae7eff40e7
 
 .PHONY: all native run-native run-mac run-linux universal clean clean-local help list-platforms \
        export-tg5040 export-tg5050 export-my355 export-mlp1 export-trimui export-universal export-all \
        export-tg5040-in-docker export-tg5050-in-docker export-my355-in-docker export-mlp1-in-docker export-trimui-in-docker \
-       deploy deploy-platform package-mlp1 adb-stage-pak-mlp1 $(AVAILABLE_PLATFORMS)
+       deploy deploy-platform package-mlp1 package-mlp1-xylem package-rgdsplus-xylem package-platform dist-pakrat \
+       adb-stage-pak-mlp1 $(AVAILABLE_PLATFORMS)
 
 all: $(PLATFORM)
 
@@ -195,6 +197,82 @@ package-mlp1:
 		aarch64-buildroot-linux-gnu-strip --strip-unneeded build/mlp1/package/SDLReader.pak/lib/*.so* 2>/dev/null; \
 		rm -rf \$$TEMP"; \
 	echo "  MLP1 PAK ready at $$PAK_DIR"
+
+# Leaf 1.0 on Xylem build targets (Miniloong Pocket 1 & RG DS Plus). Both boards
+# download and build their libraries in ports/xylem, so one build waits for the
+# other: under make -j, and when two are started by hand. The lock is taken
+# here, not in the container: Docker Desktop doesn't share one between two of
+# them, and macOS has no flock command. It ends with the build that holds it.
+XYLEM_LOCKED = perl -MFcntl=:flock -e '$$^F = 255; open(L, ">>", shift) && flock(L, LOCK_EX) or die "build lock: $$!\n"; exec @ARGV or die "$$ARGV[0]: $$!\n"' build/.xylem.lock
+
+mlp1-xylem rgdsplus-xylem:
+ifeq ($(IN_DOCKER),1)
+	@echo "Building for $@..."
+	@mkdir -p "build/$@"
+	$(XYLEM_LOCKED) $(MAKE) -f ports/xylem/Makefile XYLEM_PLATFORM=$@
+else
+	@echo "Building for $@ (in Docker)..."
+	@# made here, not by the container, which on Linux would own it as root
+	@mkdir -p "build/$@"
+	$(XYLEM_LOCKED) docker run --rm -v "$(CURDIR)":/workspace -w /workspace $(XYLEM_IMAGE) \
+		bash -c "make -C /workspace -f ports/xylem/Makefile XYLEM_PLATFORM=$@"
+endif
+
+# Package Xylem binary into build/<platform>/package/SDLReader.pak
+package-mlp1-xylem package-rgdsplus-xylem: package-%: %
+	@echo "Creating $* SDLReader.pak package..."
+	@set -e; \
+	PAK_DIR="build/$*/package/SDLReader.pak"; \
+	rm -rf "$$PAK_DIR"; \
+	mkdir -p "$$PAK_DIR/bin" "$$PAK_DIR/fonts" "$$PAK_DIR/res"; \
+	cp "build/$*/sdl_reader_cli" "$$PAK_DIR/bin/"; \
+	chmod +x "$$PAK_DIR/bin/sdl_reader_cli"; \
+	cp ports/xylem/pak/launch.sh "$$PAK_DIR/"; \
+	chmod +x "$$PAK_DIR/launch.sh"; \
+	bash ports/mlp1/scripts/write-pak-json.sh "$$PAK_DIR/pak.json" "$*"; \
+	if [ -f res/icon.png ]; then cp res/icon.png "$$PAK_DIR/res/icon.png"; fi; \
+	cp -a fonts/. "$$PAK_DIR/fonts/"; \
+	DEST="$$PAK_DIR" bash ports/xylem/copy_licenses.sh; \
+	echo "  Verifying dependencies and stripping binary via Docker..."; \
+	if [ "$(IN_DOCKER)" = "1" ]; then \
+		BIN="./build/$*/sdl_reader_cli" DEST="$$PAK_DIR" bash ports/xylem/make_bundle.sh; \
+	else \
+		docker run --rm -v "$(CURDIR)":/workspace -w /workspace $(XYLEM_IMAGE) \
+			bash -c "BIN=./build/$*/sdl_reader_cli DEST=./build/$*/package/SDLReader.pak bash ports/xylem/make_bundle.sh"; \
+	fi; \
+	echo "  $* PAK ready at $$PAK_DIR"
+
+# Unified Pak Rat / Leaf packaging entry point
+package-platform:
+ifeq ($(PLATFORM),mlp1)
+	@$(MAKE) package-mlp1
+else ifeq ($(PLATFORM),mlp1-xylem)
+	@$(MAKE) package-mlp1-xylem
+else ifeq ($(PLATFORM),rgdsplus-xylem)
+	@$(MAKE) package-rgdsplus-xylem
+else
+	@echo "Error: package-platform requires PLATFORM=mlp1, PLATFORM=mlp1-xylem, or PLATFORM=rgdsplus-xylem (got '$(PLATFORM)')." >&2
+	@exit 1
+endif
+
+dist/SDLReader.leaf-mlp1.pak.zip: package-mlp1
+	@mkdir -p dist
+	@rm -f "$@"
+	cd build/mlp1/package && zip -9 -Xqr "../../../$@" SDLReader.pak
+
+dist/SDLReader.mlp1-xylem.pak.zip: package-mlp1-xylem
+	@mkdir -p dist
+	@rm -f "$@"
+	cd build/mlp1-xylem/package && zip -9 -Xqr "../../../$@" SDLReader.pak
+
+dist/SDLReader.rgdsplus-xylem.pak.zip: package-rgdsplus-xylem
+	@mkdir -p dist
+	@rm -f "$@"
+	cd build/rgdsplus-xylem/package && zip -9 -Xqr "../../../$@" SDLReader.pak
+
+dist-pakrat: dist/SDLReader.leaf-mlp1.pak.zip dist/SDLReader.mlp1-xylem.pak.zip dist/SDLReader.rgdsplus-xylem.pak.zip
+	@bash ports/mlp1/scripts/check-leaf-release.sh
+	@if command -v shasum >/dev/null 2>&1; then shasum -a 256 $^; else sha256sum $^; fi
 
 # ADB stage for MLP1
 adb-stage-pak-mlp1:
@@ -369,12 +447,13 @@ clean:
 	-@$(MAKE) -C ports/tg5050 clean 2>/dev/null || true
 	-@$(MAKE) -C ports/my355 clean 2>/dev/null || true
 	-@$(MAKE) -C ports/mlp1 clean 2>/dev/null || true
+	-@$(MAKE) -C ports/xylem clean 2>/dev/null || true
 
 clean-local:
 	@echo "Cleaning build artifacts..."
 	rm -rf ./build/*.o ./bin/*
 	rm -rf lib/
-	rm -rf ./build/mlp1/
+	rm -rf ./build/mlp1/ ./build/mlp1-xylem/ ./build/rgdsplus-xylem/ ./dist/
 
 list-platforms:
 	@echo "Available platforms:"
@@ -383,6 +462,8 @@ list-platforms:
 	@echo "  - my355"
 	@echo "  - h700 (through the universal target)"
 	@echo "  - mlp1"
+	@echo "  - mlp1-xylem"
+	@echo "  - rgdsplus-xylem"
 	@echo "  - mac"
 	@echo "  - wiiu"
 	@echo "  - linux"
@@ -398,6 +479,8 @@ help:
 	@echo "  make my355      - Build for MY355 (Miyoo Flip)"
 	@echo "  make universal  - Build one binary for all four NextUI platforms"
 	@echo "  make mlp1       - Build for MLP1 (Miniloong Pocket 1)"
+	@echo "  make mlp1-xylem - Build for MLP1 running Leaf 1.0 on Xylem"
+	@echo "  make rgdsplus-xylem - Build for RG DS Plus running Leaf 1.0 on Xylem"
 	@echo "  make export-trimui - Build and export SDLReader.pakz (TG5040 + TG5050 + MY355)"
 	@echo "  make export-universal - Build SDLReader.pak.zip for all four NextUI platforms"
 	@echo "  make export-all - Alias for export-universal"
@@ -406,6 +489,8 @@ help:
 	@echo "  make export-my355  - Build and export MY355-only bundle"
 	@echo "  make export-mlp1   - Build and export MLP1-only bundle"
 	@echo "  make package-mlp1  - Build and package MLP1 .pak directory"
+	@echo "  make package-platform PLATFORM=<mlp1|mlp1-xylem|rgdsplus-xylem> - Stage one Leaf .pak"
+	@echo "  make dist-pakrat   - Build and zip all Leaf Pak Rat packages with SHA-256 sums"
 	@echo "  make adb-stage-pak-mlp1 - Build, package, and ADB-push for MLP1"
 	@echo ""
 	@echo "Native platforms:"

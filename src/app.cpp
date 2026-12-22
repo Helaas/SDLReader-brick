@@ -8,7 +8,7 @@
 #include "supported_file_types.h"
 #include "text_renderer.h"
 #include "h700_input.h"
-#if defined(TRIMUI_PLATFORM) || defined(PLATFORM_MLP1)
+#if defined(TRIMUI_PLATFORM) || (defined(PLATFORM_MLP1) && !defined(PLATFORM_XYLEM))
 #include "power_handler.h"
 #include "power_events.h"
 #endif
@@ -80,7 +80,7 @@ App::App(const std::string& filename, SDL_Window* window, SDL_Renderer* renderer
             return anyClosed;
         }
         return false; });
-#elif defined(PLATFORM_MLP1)
+#elif defined(PLATFORM_MLP1) && !defined(PLATFORM_XYLEM)
     // Initialize MLP1 power handler (read-only observer mode)
     // On MLP1, loong_power daemon owns the power button. SDLReader's handler
     // watches for long-press shutdown only. Short-press suspend is delegated.
@@ -297,7 +297,7 @@ App::App(const std::string& filename, SDL_Window* window, SDL_Renderer* renderer
 
 App::~App()
 {
-#if defined(TRIMUI_PLATFORM) || defined(PLATFORM_MLP1)
+#if defined(TRIMUI_PLATFORM) || (defined(PLATFORM_MLP1) && !defined(PLATFORM_XYLEM))
     if (m_powerHandler)
     {
         m_powerHandler->stop();
@@ -316,7 +316,7 @@ void App::run()
 {
     m_prevTick = SDL_GetTicks();
 
-#if defined(TRIMUI_PLATFORM) || defined(PLATFORM_MLP1)
+#if defined(TRIMUI_PLATFORM) || (defined(PLATFORM_MLP1) && !defined(PLATFORM_XYLEM))
     // Start power button monitoring
     if (!m_powerHandler->start())
     {
@@ -339,7 +339,7 @@ void App::run()
         pollH700Input();
         while (SDL_PollEvent(&event) != 0)
         {
-#if defined(TRIMUI_PLATFORM) || defined(PLATFORM_MLP1)
+#if defined(TRIMUI_PLATFORM) || (defined(PLATFORM_MLP1) && !defined(PLATFORM_XYLEM))
             if (m_powerMessageEventType != 0 && event.type == m_powerMessageEventType)
             {
                 handlePowerMessageEvent(event);
@@ -471,7 +471,7 @@ void App::run()
     }
 }
 
-#if defined(TRIMUI_PLATFORM) || defined(PLATFORM_MLP1)
+#if defined(TRIMUI_PLATFORM) || (defined(PLATFORM_MLP1) && !defined(PLATFORM_XYLEM))
 void App::handlePowerMessageEvent(const SDL_Event& event)
 {
     std::unique_ptr<std::string> message(static_cast<std::string*>(event.user.data1));
