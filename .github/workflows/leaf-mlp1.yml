@@ -1,9 +1,10 @@
 name: Build Leaf (MLP1)
 
-# The Miniloong Pocket 1 / Leaf port is packaged and released SEPARATELY from the
-# NextUI universal build: it keeps its own bundled libraries and its own pak.json,
-# so it must never be folded into SDLReader.pak.zip. It ships as its own artifact,
-# SDLReader.leaf-mlp1.pak.zip.
+# The Leaf packages are packaged and released SEPARATELY from the NextUI universal
+# build: they have their own pak.json, so they must never be folded into
+# SDLReader.pak.zip. The ones for Leaf 1.0 on Xylem ship as their own artifacts.
+# The stock MLP1 one (Leaf 0.14) is only built and checked: v2.5.3 was its last
+# release.
 #
 # The port lives on the `mlp1` branch; this workflow is inert on branches that do
 # not carry ports/mlp1.
@@ -98,28 +99,6 @@ jobs:
       - name: Check the Leaf release metadata agrees on the version
         if: steps.guard.outputs.present == 'true'
         run: bash ports/mlp1/scripts/check-leaf-release.sh build/mlp1/package/SDLReader.pak mlp1
-
-      - name: Zip the Leaf pak
-        if: steps.guard.outputs.present == 'true'
-        run: |
-          set -euo pipefail
-          if [ ! -d build/mlp1/package/SDLReader.pak ]; then
-            echo "::error::package-mlp1 did not produce build/mlp1/package/SDLReader.pak"
-            ls -la build/mlp1 2>/dev/null || true
-            exit 1
-          fi
-          cd build/mlp1/package
-          zip -9 -r "$GITHUB_WORKSPACE/SDLReader.leaf-mlp1.pak.zip" SDLReader.pak
-          cd "$GITHUB_WORKSPACE"
-          unzip -Z1 SDLReader.leaf-mlp1.pak.zip | sort
-
-      - name: Upload SDLReader.leaf-mlp1.pak.zip
-        if: steps.guard.outputs.present == 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: SDLReader-leaf-mlp1-pak
-          path: SDLReader.leaf-mlp1.pak.zip
-          if-no-files-found: error
 
   xylem:
     name: Leaf on Xylem (mlp1-xylem, rgdsplus-xylem)

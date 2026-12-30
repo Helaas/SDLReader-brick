@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Verify the Leaf release metadata agrees with the release version across all
-# Leaf platforms (mlp1, mlp1-xylem, rgdsplus-xylem).
+# Verify the Leaf release metadata agrees with the release version across the
+# released Leaf platforms (mlp1-xylem, rgdsplus-xylem). The stock mlp1 package is
+# no longer released; it can still be built, and is checked here when it is.
 #
 # The version is carried in three places and a v2.5.1 release shipped with a
 # stale 2.4.0 in two of them, which the Pak Rat catalog gate in leaf-docs
@@ -30,14 +31,9 @@ printf '%s' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' \
 
 echo "Release version: $VERSION (tag $RELEASE_TAG)"
 
-# Keep the original mlp1 entry first and untouched in pakrat.json.
-FIRST_PLATFORM="$(jq -er '.leaf.packages[0].platform' "$PROJECT_ROOT/pakrat.json")"
-[ "$FIRST_PLATFORM" = "mlp1" ] \
-    || fail "pakrat.json .leaf.packages[0].platform is '$FIRST_PLATFORM' (must remain 'mlp1')."
-
 PKG_COUNT="$(jq -er '.leaf.packages | length' "$PROJECT_ROOT/pakrat.json")"
-[ "$PKG_COUNT" -eq 3 ] \
-    || fail "pakrat.json .leaf.packages has $PKG_COUNT entries (expected 3: mlp1, mlp1-xylem, rgdsplus-xylem)."
+[ "$PKG_COUNT" -eq 2 ] \
+    || fail "pakrat.json .leaf.packages has $PKG_COUNT entries (expected 2: mlp1-xylem, rgdsplus-xylem)."
 
 check_pakrat_entry() {
     local platform="$1"
@@ -67,7 +63,6 @@ check_pakrat_entry() {
         || fail "pakrat.json ($platform) package_dir '$entry_dir' is not '$expected_dir'."
 }
 
-check_pakrat_entry "mlp1" "SDLReader.leaf-mlp1.pak.zip"
 check_pakrat_entry "mlp1-xylem" "SDLReader.mlp1-xylem.pak.zip"
 check_pakrat_entry "rgdsplus-xylem" "SDLReader.rgdsplus-xylem.pak.zip"
 

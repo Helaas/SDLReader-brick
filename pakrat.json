@@ -13,18 +13,6 @@
   "leaf": {
     "packages": [
       {
-        "platform": "mlp1",
-        "version": "2.5.4",
-        "artifact_name": "SDLReader.leaf-mlp1.pak.zip",
-        "install_name": "SDLReader.pak",
-        "runtime_manifest_path": "pak.json",
-        "package_dir": "build/mlp1/package/SDLReader.pak",
-        "build_command": [
-          "make",
-          "package-mlp1"
-        ]
-      },
-      {
         "platform": "mlp1-xylem",
         "version": "2.5.4",
         "artifact_name": "SDLReader.mlp1-xylem.pak.zip",
