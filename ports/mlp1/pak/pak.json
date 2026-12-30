@@ -2,6 +2,6 @@
     "name": "SDLReader",
     "icon": "res/icon.png",
     "platform": "mlp1",
-    "pak_version": "2.5.3",
+    "pak_version": "2.5.4",
     "min_jawaka_version": "0.0.1"
 }

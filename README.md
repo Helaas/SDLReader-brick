@@ -112,7 +112,7 @@ make export-all       # Build once and package for TG5040, TG5050, MY355, and H7
 make package-platform PLATFORM=mlp1            # Stage stock MLP1 pak
 make package-platform PLATFORM=mlp1-xylem      # Stage MLP1 Xylem pak
 make package-platform PLATFORM=rgdsplus-xylem  # Stage RG DS Plus Xylem pak
-make dist-pakrat      # Build and zip all Leaf packages with SHA-256 sums
+make dist-pakrat      # Build and zip the Leaf 1.0 packages with SHA-256 sums
 
 # List available platforms
 make list-platforms
@@ -146,9 +146,9 @@ make help
 * **Limited external dependencies**: MuPDF & libarchive built automatically for optimal bundle size
 
 #### Leaf (MLP1 and Xylem)
-* Use `make package-platform PLATFORM=mlp1` to stage the stock firmware / Leaf 0.14 package (`ghcr.io/utility-muffin-research-kitchen/mlp1-toolchain`).
+* Use `make package-platform PLATFORM=mlp1` to stage the stock firmware / Leaf 0.14 package (`ghcr.io/utility-muffin-research-kitchen/mlp1-toolchain`). It is no longer released: [v2.5.3](https://github.com/Helaas/SDLReader-brick/releases/tag/v2.5.3) was the last version for Leaf 0.14.
 * Use `make package-platform PLATFORM=mlp1-xylem` or `make package-platform PLATFORM=rgdsplus-xylem` to stage Leaf 1.0 on Xylem packages (`XYLEM_IMAGE`, pinned by digest in the root `Makefile`). Static dependencies build once under `ports/xylem/` and are reused for both boards.
-* Run `make dist-pakrat` with Docker, `jq`, and `zip` to build all three Leaf archives under `dist/`, run the metadata check, and print SHA-256 sums.
+* Run `make dist-pakrat` with Docker, `jq`, and `zip` to build both Leaf 1.0 archives under `dist/`, run the metadata check, and print SHA-256 sums.
 * Xylem packages use Xylem's system SDL2 and SDL2_ttf libraries (nothing from Xylem's root is bundled), query display resolution from SDL, and leave sleep and power off to Leaf.
 
 #### macOS

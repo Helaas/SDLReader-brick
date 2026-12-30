@@ -255,11 +255,6 @@ else
 	@exit 1
 endif
 
-dist/SDLReader.leaf-mlp1.pak.zip: package-mlp1
-	@mkdir -p dist
-	@rm -f "$@"
-	cd build/mlp1/package && zip -9 -Xqr "../../../$@" SDLReader.pak
-
 dist/SDLReader.mlp1-xylem.pak.zip: package-mlp1-xylem
 	@mkdir -p dist
 	@rm -f "$@"
@@ -270,7 +265,7 @@ dist/SDLReader.rgdsplus-xylem.pak.zip: package-rgdsplus-xylem
 	@rm -f "$@"
 	cd build/rgdsplus-xylem/package && zip -9 -Xqr "../../../$@" SDLReader.pak
 
-dist-pakrat: dist/SDLReader.leaf-mlp1.pak.zip dist/SDLReader.mlp1-xylem.pak.zip dist/SDLReader.rgdsplus-xylem.pak.zip
+dist-pakrat: dist/SDLReader.mlp1-xylem.pak.zip dist/SDLReader.rgdsplus-xylem.pak.zip
 	@bash ports/mlp1/scripts/check-leaf-release.sh
 	@if command -v shasum >/dev/null 2>&1; then shasum -a 256 $^; else sha256sum $^; fi
 
@@ -490,7 +485,7 @@ help:
 	@echo "  make export-mlp1   - Build and export MLP1-only bundle"
 	@echo "  make package-mlp1  - Build and package MLP1 .pak directory"
 	@echo "  make package-platform PLATFORM=<mlp1|mlp1-xylem|rgdsplus-xylem> - Stage one Leaf .pak"
-	@echo "  make dist-pakrat   - Build and zip all Leaf Pak Rat packages with SHA-256 sums"
+	@echo "  make dist-pakrat   - Build and zip the Leaf 1.0 Pak Rat packages with SHA-256 sums"
 	@echo "  make adb-stage-pak-mlp1 - Build, package, and ADB-push for MLP1"
 	@echo ""
 	@echo "Native platforms:"
